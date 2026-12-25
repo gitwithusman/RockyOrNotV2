@@ -155,4 +155,20 @@ def train(df, cfg):
             s = RandomizedSearchCV(pipe, grid, n_iter=min(cfg["n_iter"], size), cv=cv, scoring="f1",
                                    n_jobs=search_jobs, random_state=cfg["seed"], refit=True,
                                    error_score="raise", pre_dispatch=search_jobs)
+          else:
+        grid = GRIDS[cfg["model"]]
+        size = int(np.prod([len(v) for v in grid.values()]))
+        if cfg["tuning"] == "RandomizedSearchCV":
+            s = RandomizedSearchCV(pipe, grid, n_iter=min(cfg["n_iter"], size), cv=cv, scoring="f1",
+                                   n_jobs=search_jobs, random_state=cfg["seed"], refit=True,
+                                   error_score="raise", pre_dispatch=search_jobs)
+        else:
+            s = GridSearchCV(pipe, grid, cv=cv, scoring="f1", n_jobs=search_jobs,
+                             refit=True, error_score="raise", pre_dispatch=search_jobs)
+        s.fit(Xtr, ytr)
+        pipe, cv_f1, best = s.best_estimator_, s.best_score_, s.best_params_
+    proba = pipe.predict_proba(Xte)[:, 1]
+    return {"pipe": pipe, "cfg": cfg, "cols": cols, "Xte": Xte, "yte": yte, "Xtr": Xtr, "ytr": ytr,
+            "proba": proba, "cv_f1": cv_f1, "best": best, "test": metrics(yte, proba)}
+
         
